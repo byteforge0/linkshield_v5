@@ -8,7 +8,9 @@
 
 [![CI](https://github.com/byteforge0/linkshield_v5/actions/workflows/ci.yml/badge.svg)](https://github.com/byteforge0/linkshield_v5/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
+[Live browser demo](https://linkshield-v5-demo.vercel.app) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
+
+The browser demo implements a subset of the static heuristics and performs analysis locally without opening URLs or transmitting them. The full Python application supports additional rules and optional local ML. Demo source: [demo/index.html](demo/index.html).
 
 **LinkShield** is a modern cybersecurity tool built to analyze suspicious URLs before you click.
 
