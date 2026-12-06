@@ -403,7 +403,11 @@ if scan:
         st.error("Please enter a URL.")
     else:
         with st.spinner("Analyzing URL across strict fraud and phishing signals..."):
-            result = analyze_url(url, model=model, user_reported=user_reported)
+            try:
+                result = analyze_url(url, model=model, user_reported=user_reported, online=False)
+            except ValueError:
+                st.error("Invalid URL. Please check the address and port.")
+                st.stop()
 
         risk_width = max(3, int(result["risk_percent"]))
         trusted = "Trusted" if result["trusted_domain_confidence"] else "Not trusted"
