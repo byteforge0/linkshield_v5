@@ -4,6 +4,9 @@ import ipaddress
 from urllib.parse import urlparse, unquote, parse_qsl
 import tldextract
 
+# Use the packaged public suffix snapshot; analysis never fetches the submitted URL.
+_extract = tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None)
+
 SAFE_DOMAINS = {
     "google.com","youtube.com","gmail.com","microsoft.com","office.com","live.com","outlook.com",
     "apple.com","icloud.com","amazon.com","paypal.com","netflix.com","github.com","stackoverflow.com",
@@ -99,7 +102,7 @@ def consonant_run(value):
 
 def normalize_url(url):
     url = url.strip()
-    if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", url):
+    if not re.match(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*://|(?:javascript|data|file|vbscript):)", url, flags=re.IGNORECASE):
         url = "http://" + url
     return url
 
@@ -108,7 +111,7 @@ def parse_url(url):
     return urlparse(normalized), normalized
 
 def domain_parts(hostname):
-    ext = tldextract.extract(hostname or "")
+    ext = _extract(hostname or "")
     registered = ".".join(part for part in [ext.domain, ext.suffix] if part)
     return {
         "subdomain": ext.subdomain,
@@ -178,7 +181,7 @@ def extract_features(url):
         if k.lower() == "domain":
             clean = str(v).lower().strip()
             clean = clean.replace("https://", "").replace("http://", "").strip("/")
-            if clean and clean not in hostname.lower():
+            if clean and not (hostname.lower() == clean or hostname.lower().endswith("." + clean)):
                 domain_param_mismatch = 1
     short_token_path = int(bool(re.fullmatch(r"/s/[A-Za-z0-9_-]{8,}", path)))
     click_action_fragment = int(any(p in ["act", "pid", "uid", "vid", "ofid", "lid", "cid"] for p in all_params))
