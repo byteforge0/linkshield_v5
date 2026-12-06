@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>LinkShield — URL risk demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b49,#080d19 65%);color:#e5edf9;font:16px/1.6 system-ui,sans-serif;min-height:100vh}main{max-width:880px;margin:auto;padding:45px 22px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:#8eddf6}h1{font-size:clamp(38px,7vw,66px);letter-spacing:-.06em;line-height:1.04;margin:36px 0 12px}h2{margin:0 0 12px;font-size:23px}.tag{color:#8eddf6;letter-spacing:.13em;font-weight:700;font-size:12px}.muted{color:#aab8cf}.panel{margin-top:24px;padding:24px;border:1px solid #334661;border-radius:20px;background:#111b2c;box-shadow:0 18px 60px #0003}label{display:block;font-weight:650}input[type=text]{width:100%;margin:10px 0;padding:14px;background:#0a1322;color:#fff;border:1px solid #526783;border-radius:10px;font:inherit}button{font:inherit;font-weight:650;background:#74d7ef;color:#061827;border:0;border-radius:10px;padding:11px 17px;cursor:pointer}button.secondary{background:#22344e;color:#e5edf9;margin:6px 6px 0 0}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #facc15;outline-offset:3px}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.meter{height:12px;border-radius:10px;background:#26344a;overflow:hidden}.meter div{height:100%;background:#74d7ef;transition:width .25s}.score{font-size:30px;font-weight:800}li{margin:7px 0}footer{margin-top:30px;font-size:14px;color:#aab8cf}#error{color:#ffb4b4}code{overflow-wrap:anywhere}
+</style></head><body><main>
+<header><span class="tag">BYTEFORGE0 / LINKSHIELD</span><a href="https://github.com/byteforge0/linkshield_v5" rel="noreferrer">Source on GitHub ↗</a></header>
+<h1>Scan before you click.</h1><p class="muted">Explore explainable URL risk signals in your browser. This educational demo implements a subset of LinkShield's static heuristics; the full Python application includes additional rules and optional local machine learning.</p>
+<section class="panel"><h2>URL inspector</h2><label for="url">URL to analyze</label><input id="url" type="text" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="https://example.org" value="https://example.org"><label><input id="reported" type="checkbox"> I received this link in a suspicious message</label><div class="actions"><button id="scan">Analyze URL</button></div><p class="muted">Examples (reserved domains):</p><button class="secondary" id="normal">Ordinary URL</button><button class="secondary" id="suspicious">Suspicious structure</button><p id="error" role="alert"></p></section>
+<section class="panel" id="result" hidden aria-live="polite"><span class="tag">STATIC HEURISTIC SCORE</span><div class="score" id="score"></div><div class="meter" aria-hidden="true"><div id="bar"></div></div><p id="summary"></p><h2>Explainable findings</h2><ul id="findings"></ul></section>
+<footer>No submitted URLs are sent to a server, opened, or stored by this demo. No reputation lookup, redirect tracing or ML is performed. Scores are not probabilities; even a low score does not establish safety. Do not paste private tokens or credentials. MIT licensed · Yazen Alsaho (Byteforge0).</footer>
+</main><script>
+"use strict";
+const $=id=>document.getElementById(id);
+function analyze(raw, reported){
+ const input=raw.trim(); if(!input||input.length>4096)throw Error("Enter a URL of up to 4096 characters.");
+ const dangerous=/^(javascript|data|file|vbscript):/i.test(input);
+ const normalized=/^[a-z][a-z0-9+.-]*:\/\//i.test(input)||dangerous?input:"http://"+input;
+ const u=new URL(normalized); if(!dangerous&&!u.hostname)throw Error("Enter a URL with a hostname.");
+ const f=[];let total=0;const add=(n,s)=>{total+=n;f.push(s+" (+"+n+")")};
+ if(u.protocol!=="https:")add(12,"No HTTPS");
+ if(dangerous)add(85,"Dangerous script, data or local-file scheme");
+ else if(!["https:","http:"].includes(u.protocol))add(25,"Unusual protocol");
+ if(u.username||u.password)add(18,"User information may obscure the destination");
+ if(/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)||u.hostname.startsWith("["))add(25,"IP address instead of domain");
+ if(["localhost","127.0.0.1","0.0.0.0"].includes(u.hostname))add(25,"Local address");
+ if(normalized.length>120)add(10,"Unusually long URL");
+ if(/\.(lat|zip|mov|top|xyz|click|icu|buzz|loan)$/i.test(u.hostname))add(16,"TLD flagged by the rule set");
+ if(/\.(exe|scr|bat|cmd|js|vbs|jar|msi|apk|zip|rar|7z|iso|dmg|ps1|hta|lnk|docm|xlsm|pptm)$/i.test(u.pathname))add(18,"Potentially risky file extension");
+ const keywords=["login","verify","secure","account","update","confirm","password","signin","payment","billing","unlock","suspended","urgent","wallet","bank","prize","gift","claim"];
+ let decoded=normalized;try{decoded=decodeURIComponent(normalized)}catch{}
+ const count=keywords.filter(x=>decoded.toLowerCase().includes(x)).length;if(count>1)add(14,"Multiple sensitive words");else if(count===1)add(6,"Sensitive word");
+ const params=[...u.searchParams.keys(),...new URLSearchParams(u.hash.replace(/^#\??/,"")).keys()].map(x=>x.toLowerCase());
+ const tracking=params.filter(x=>/^(utm_.+|uid|vid|cid|pid|lid|ofid|act|redirect|url|target|click|clickid|trk|fbclid|gclid|source_id|affiliate|aff|sub[1-5]|campaign_id|encoded_value|domain|ip)$/.test(x)).length;
+ if(tracking>=3)add(22,"Multiple tracking parameters");
+ if(params.length!==new Set(params).size)add(8,"Repeated parameter names");
+ if(u.searchParams.has("domain")){const d=u.searchParams.get("domain").toLowerCase().replace(/^https?:\/\//,"").replace(/\/$/,"");if(d&&u.hostname!==d&&!u.hostname.endsWith("."+d))add(22,"Domain parameter differs from destination");}
+ if(reported){total=Math.max(total,75);f.push("User marked the message suspicious (minimum score 75)");}
+ if(dangerous)total=Math.max(total,95);
+ return {score:Math.min(total,100),findings:f};
+}
+function scan(){try{const r=analyze($("url").value,$("reported").checked);const level=r.score>=80?"Critical":r.score>=60?"High":r.score>=35?"Medium":"Low";$("error").textContent="";$("score").textContent=level+" · "+r.score+"/100";$("bar").style.width=r.score+"%";$("summary").textContent=r.score>=60?"Avoid opening the link unless independently verified.":"No safety guarantee. Verify the sender and destination independently.";$("findings").replaceChildren();for(const finding of r.findings.length?r.findings:["No selected risk signals matched."]){const li=document.createElement("li");li.textContent=finding;$("findings").append(li)}$("result").hidden=false;}catch(e){$("error").textContent="Invalid URL: "+e.message;$("result").hidden=true;}}
+$("scan").addEventListener("click",scan);$("url").addEventListener("keydown",e=>{if(e.key==="Enter")scan()});$("normal").addEventListener("click",()=>{$("url").value="https://example.org/docs";$("reported").checked=false;scan()});$("suspicious").addEventListener("click",()=>{$("url").value="http://example.org/verify/account.exe?domain=other.example&sub1=12&sub2=34&sub3=56";$("reported").checked=true;scan()});
+</script></body></html>
