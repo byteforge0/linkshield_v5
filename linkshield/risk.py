@@ -169,7 +169,10 @@ def analyze_url(url, model=None, online=True, user_reported=False):
         final_score = max(final_score, .75)
         findings.append({"category": "User Report", "points": 0.0, "finding": "The user marked this link as suspicious, scam, or fraudulent."})
 
-    final_score, findings, trusted = trusted_confidence(features, final_score, findings)
+    if user_reported:
+        trusted = False
+    else:
+        final_score, findings, trusted = trusted_confidence(features, final_score, findings)
 
     final_score = min(final_score, 1.0)
     risk_level = level(final_score)
