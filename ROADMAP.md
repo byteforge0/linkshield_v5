@@ -22,7 +22,7 @@ Acceptance: reproducible setup, passing CI and documented limitations.
 Acceptance: published benchmark methodology and measured results, not unsupported accuracy claims.
 
 ## Phase 3 — Accessibility and community
-- [ ] Provide a public, clearly scoped, privacy-conscious interactive demo.
+- [x] Provide a public, clearly scoped, privacy-conscious interactive [browser demo](https://linkshield-v5-demo.vercel.app).
 - [ ] Add a CLI and documented JSON output for integrations.
 - [ ] Improve keyboard navigation, screen-reader support, and English/German documentation.
 - [ ] Create contributor-friendly issues and review guidelines.
