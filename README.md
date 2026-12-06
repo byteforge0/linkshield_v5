@@ -6,6 +6,10 @@
 ![Cybersecurity](https://img.shields.io/badge/Cybersecurity-URL%20Risk%20Scanner-00C2FF?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
 
+[![CI](https://github.com/byteforge0/linkshield_v5/actions/workflows/ci.yml/badge.svg)](https://github.com/byteforge0/linkshield_v5/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+[Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
+
 **LinkShield** is a modern cybersecurity tool built to analyze suspicious URLs before you click.
 
 It detects phishing, scam, fraud, tracking abuse, affiliate-abuse patterns, suspicious redirects, risky TLDs, and unusual URL structures using strict risk rules, machine learning, and explainable security findings.
@@ -107,7 +111,7 @@ A local ML model is trained on URL features and gives an additional suspicious-l
 ```bash
 git clone https://github.com/byteforge0/linkshield_v5.git
 cd linkshield_v5
-
+```
 
 ---
 
@@ -140,7 +144,7 @@ python -m pip install -r requirements.txt
 
 ## 🧪 Train the Model
 
-Before running the app, train the local machine-learning model:
+Optionally train the local machine-learning model. Without it, the rule-based scanner still works:
 
 ```bash
 python train.py
@@ -178,9 +182,9 @@ https://www.vodafone.de
 ### 🚨 Suspicious links
 
 ```text
-https://singlelane.lat/?sub5=35617&source_id=20733&encoded_value=223GDT1
+https://suspicious.example/?sub5=35617&source_id=20733&encoded_value=223GDT1
 https://randomtrackingdomain.example/s/token#?act=cl&pid=123456&uid=10
-http://paypal-login-security-update.example.net/confirm-account
+http://paypal-login-security-update.example/confirm-account
 ```
 
 ---
@@ -210,6 +214,15 @@ LinkShield/
 ```
 
 ---
+
+## Testing
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+CI runs on Python 3.11 and 3.12. The analyzer uses a bundled public suffix snapshot and does not visit submitted URLs. The risk score is a heuristic, not a calibrated probability.
 
 ## 🛠️ Tech Stack
 
@@ -252,6 +265,10 @@ For production use, LinkShield should be combined with trusted threat-intelligen
 Built by **Yazen Alsaho** (byteforge0).
 
 ---
+
+## License
+
+MIT — see [LICENSE](LICENSE). Third-party dependencies and datasets may have separate terms.
 
 ## ⭐ Support
 
